@@ -33,16 +33,19 @@ body {
   color: var(--text);
   font-family: var(--font-sans);
   height: 100vh;
+  height: 100dvh; /* visible height, excludes the iPhone browser bars */
+  touch-action: manipulation; /* no double-tap zoom on fast typing */
   overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 
 /* --- Layout Systems --- */
-#app { flex: 1; display: flex; flex-direction: column; padding-top: var(--safe-top); }
+#app { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: var(--safe-top); }
 
 .screen {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   padding: 24px;
@@ -122,11 +125,19 @@ body {
 }
 
 /* --- Numpad --- */
-.numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--card-border); margin-top: auto; }
+.numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--card-border); margin-top: auto; padding-bottom: var(--safe-bottom); user-select: none; -webkit-user-select: none; }
 .key { background: var(--bg); color: var(--text); font-family: var(--font-mono); font-size: 26px; padding: 24px 0; text-align: center; }
 .key:active { background: var(--card); }
 .key.action { color: var(--text-dim); }
-.key.enter { background: var(--acc); color: #000; grid-column: span 2; font-weight: 800; }
+.key.enter { background: var(--acc); color: #000; grid-column: 1 / -1; font-weight: 800; }
+
+/* Shorter phones, or browser bars taking space */
+@media (max-height: 700px) {
+  .game-header { margin-bottom: 8px; }
+  .q-text { font-size: 40px; margin-bottom: 4px; }
+  .a-input { font-size: 44px; min-height: 60px; }
+  .key { padding: 14px 0; font-size: 24px; }
+}
 
 /* --- Analytics UI --- */
 .bar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
@@ -377,17 +388,23 @@ function renderPractice() {
 // --- Game Loop ---
 function startSession(type) {
     game = { active: true, type, score: 0, timeLeft: type === 'optiver' ? 480 : 120 };
+    document.querySelectorAll('.screen').forEach(s => s.classList.add('hide'));
     document.getElementById('scr-game').classList.remove('hide');
     document.getElementById('app-nav').classList.add('hide');
     nextQ();
+    showTime();
     
     game.timer = setInterval(() => {
         game.timeLeft--;
-        const m = Math.floor(game.timeLeft / 60);
-        const s = game.timeLeft % 60;
-        document.getElementById('game-timer').innerText = `${m}:${s.toString().padStart(2, '0')}`;
+        showTime();
         if (game.timeLeft <= 0) exitGame();
     }, 1000);
+}
+
+function showTime() {
+    const m = Math.floor(game.timeLeft / 60);
+    const s = game.timeLeft % 60;
+    document.getElementById('game-timer').innerText = `${m}:${s.toString().padStart(2, '0')}`;
 }
 
 function nextQ() {
